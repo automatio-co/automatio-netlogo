@@ -7,9 +7,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.nlogo.api.Argument;
 import org.nlogo.api.Command;
 import org.nlogo.api.Context;
@@ -32,6 +34,10 @@ public final class AutomatioExtension extends DefaultClassManager {
 
   /** Answers that cannot be written down, because the model is not saved yet or its folder is read-only. */
   private final List<Object> unsaved = new ArrayList<>();
+
+  /** The questions asked since automatio:forget, null when it was never used: only these may be answered from the file. */
+  private Set<Object> since;
+
   private String key;
   private int asked, most = 20;
   private double credits;
@@ -48,7 +54,7 @@ public final class AutomatioExtension extends DefaultClassManager {
         (args, context) -> key = args[0].getString().trim()));
     primitives.addPrimitive("set-max-questions", command(SyntaxJ.commandSyntax(new int[] {number}),
         (args, context) -> most = args[0].getIntValue()));
-    primitives.addPrimitive("forget", command(SyntaxJ.commandSyntax(), (args, context) -> forget(context)));
+    primitives.addPrimitive("forget", command(SyntaxJ.commandSyntax(), (args, context) -> since = new HashSet<>()));
   }
 
   private interface Work {
@@ -99,12 +105,14 @@ public final class AutomatioExtension extends DefaultClassManager {
     // BehaviorSpace runs copies of the model side by side, each with its own copy of this class. An interned string is
     // the one object they share, so the first asks and the others read its answer.
     synchronized (("automatio " + file).intern()) {
-      for (List<Object> answers : List.of(unsaved, read(file))) {
-        for (Object item : answers) {
-          Map<?, ?> entry = (Map<?, ?>) item;
-          if (question.equals(entry.get("question")) && (columns == null ? !entry.containsKey("columns") : columns.equals(entry.get("columns")))) {
-            credits = 0;
-            return logo(entry.get("answer"), columns);
+      // Put down before the question is sent: when it fails, the old answer is used again the next time.
+      if (since == null || !since.add(List.of(question, columns == null ? "" : columns))) {
+        for (List<Object> answers : List.of(unsaved, read(file))) {
+          for (Object entry : answers) {
+            if (same((Map<?, ?>) entry, question, columns)) {
+              credits = 0;
+              return logo(((Map<?, ?>) entry).get("answer"), columns);
+            }
           }
         }
       }
@@ -135,6 +143,10 @@ public final class AutomatioExtension extends DefaultClassManager {
       keep(file, entry);
       return logo(answer, columns);
     }
+  }
+
+  private static boolean same(Map<?, ?> entry, Object question, Object columns) {
+    return question.equals(entry.get("question")) && (columns == null ? !entry.containsKey("columns") : columns.equals(entry.get("columns")));
   }
 
   private static String goal(String question, List<Object> columns) {
@@ -207,8 +219,10 @@ public final class AutomatioExtension extends DefaultClassManager {
   }
 
   private void keep(Path file, Map<String, Object> entry) throws ExtensionException {
+    unsaved.removeIf(old -> same((Map<?, ?>) old, entry.get("question"), entry.get("columns")));
     if (file != null) {
       List<Object> answers = read(file);
+      answers.removeIf(old -> same((Map<?, ?>) old, entry.get("question"), entry.get("columns")));
       answers.add(entry);
       try {
         Files.writeString(file, Json.write(answers) + "\n", StandardCharsets.UTF_8);
@@ -218,16 +232,5 @@ public final class AutomatioExtension extends DefaultClassManager {
       }
     }
     unsaved.add(entry);
-  }
-
-  private Object forget(Context context) throws ExtensionException {
-    unsaved.clear();
-    Path file = file(context);
-    try {
-      if (file != null) Files.deleteIfExists(file);
-    } catch (IOException problem) {
-      throw new ExtensionException("the file " + file + " cannot be deleted");
-    }
-    return null;
   }
 }

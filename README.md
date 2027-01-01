@@ -38,7 +38,7 @@ The demo *Countries from the Web* comes with its answer, so it works before you 
 | `automatio:ask` *question* | reports the answer as text, at most 600 characters |
 | `automatio:ask-table` *question* *list-of-columns* | reports a list with one list for each row, at most 100 rows, the values in the order of the columns. Numbers are numbers. A value that was not found is an empty string |
 | `automatio:credits` | reports what the last answer cost, 0 when it came from the file |
-| `automatio:forget` | deletes the file with the answers, so that the next question is asked again |
+| `automatio:forget` | asks every question once more. The old answer stays in the file until the new one is there |
 | `automatio:set-max-questions` *number* | new questions allowed until the model is opened again, 20 unless you change it. It protects your account from a question in `go` |
 | `automatio:set-key` *key* | uses another key until the model is closed, for example `automatio:set-key user-input "Your key?"` |
 

@@ -97,7 +97,7 @@ The model draws the 12 countries with the most people: income from left to right
 
 SETUP works at once, without an account: the answer of 1 January 2027 comes with this model, in the file `automatio-answers.json` beside it.
 
-ASK AGAIN deletes that file and asks for the values of today. ASK YOUR OWN QUESTION asks what you type and prints the answer.
+ASK AGAIN asks for the values of today and puts them in that file. ASK YOUR OWN QUESTION asks what you type and prints the answer.
 
 Both need an API key:
 

@@ -100,11 +100,13 @@ public class Test {
     check("and the procedure", say("done"), "1");
     check("and nothing is kept", String.valueOf(Files.readString(file).contains("HALT")), "false");
 
-    w.command("automatio:forget");
-    check("forget deletes the file", String.valueOf(Files.exists(file)), "false");
+    w.command("automatio:set-key \"wrong\" automatio:forget");
+    check("forget asks again", say(rivers), "ERROR Extension exception: the API key was refused*");
+    check("and keeps the old answer when that fails", say(rivers) + say("automatio:credits"), list + "0");
+    w.command("automatio:set-key \"test-key\" automatio:forget");
+    check("or puts the new one in its place", say(rivers) + say("automatio:credits") + Files.readString(file).split("length in km", -1).length, list + "572");
     Files.writeString(file, "[{\"question\": \"Rivers\", oops");
     check("a broken file is not written over", say(rivers), "ERROR Extension exception: the file " + file + " cannot be read*");
-    Files.delete(file);
 
     open(null);
     check("a model that is not saved yet", say(rivers) + say(rivers) + say("automatio:credits"), list + list + "0");

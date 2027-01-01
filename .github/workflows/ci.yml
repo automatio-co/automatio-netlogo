@@ -4,7 +4,6 @@ permissions: { contents: read }
 jobs:
   netlogo:
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
     timeout-minutes: 30
     defaults: { run: { shell: bash } }
     strategy:
