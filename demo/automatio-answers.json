@@ -1,0 +1,22 @@
+[
+  {
+    "question": "The 12 countries with the most people, with the latest values of the World Bank",
+    "columns": ["country", "population in millions", "life expectancy at birth in years", "GDP per person in US dollars"],
+    "answer": [
+      ["India", 1463.87, 72.24, 2670.3],
+      ["China", 1406.59, 78.02, 13861.97],
+      ["United States", 341.78, 78.89, 90026.52],
+      ["Indonesia", 285.72, 71.29, 5059.63],
+      ["Pakistan", 255.22, 67.8, 1601.09],
+      ["Nigeria", 237.53, 54.64, 1224.25],
+      ["Brazil", 212.81, 76.02, 10713.29],
+      ["Bangladesh", 175.69, 74.93, 2597.34],
+      ["Russia", 143.51, 73.44, 17546.61],
+      ["Ethiopia", 135.47, 67.6, 932.73],
+      ["Mexico", 131.95, 75.26, 13907.41],
+      ["Japan", 123.37, 84.04, 35951.04]
+    ],
+    "asked": "2027-01-01",
+    "credits": 55
+  }
+]

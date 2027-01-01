@@ -1,0 +1,50 @@
+name: CI
+on: { push: { branches: [main], paths-ignore: ["docs/**"] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  netlogo:
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: NetLogo 7.0.4
+        run: |
+          mkdir "$RUNNER_TEMP/nl" && cd "$RUNNER_TEMP/nl"
+          curl -fsSL https://github.com/NetLogo/NetLogo/releases/download/v7.0.4/NetLogo-7.0.4-64.tgz | tar xz --exclude='*/runtime/legal/*'
+      - name: Build
+        run: |
+          temp=$(cd "$RUNNER_TEMP" && { pwd -W 2>/dev/null || pwd; })
+          bash build.sh "$temp/nl/NetLogo 7.0.4/lib/app" 2>&1 | grep -v "bad path"
+          unzip -l dist/automatio-*.zip
+      # Linux has the Java of NetLogo itself. Windows and macOS run the same jar files of NetLogo with a Java 17 of their own.
+      - name: Test
+        run: |
+          temp=$(cd "$RUNNER_TEMP" && { pwd -W 2>/dev/null || pwd; })
+          java=java; [ "$RUNNER_OS" != Linux ] || java="$temp/nl/NetLogo 7.0.4/lib/runtime/bin/java"
+          bash test/run.sh "$java" "$temp/nl/NetLogo 7.0.4" "$temp/work"
+          mkdir -p out && cp "$temp/work/demo.png" out/demo-$RUNNER_OS.png
+      - name: The demo in the window
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -yq xvfb xdotool imagemagick openbox > /dev/null
+          export DISPLAY=:9; Xvfb :9 -screen 0 1280x900x24 > /dev/null 2>&1 & sleep 2; export DISPLAY=:9; openbox > /dev/null 2>&1 &
+          cp dist/automatio-*.zip out/
+          "$RUNNER_TEMP/nl/NetLogo 7.0.4/bin/NetLogo" --open "$RUNNER_TEMP/nl/NetLogo 7.0.4/extensions/automatio/demo/Countries from the Web.nlogox" > out/gui.txt 2>&1 &
+          for i in $(seq 40); do sleep 2; xdotool search --name "Countries" > /dev/null 2>&1 && break; done; sleep 12
+          import -window root out/opened.png
+          xdotool search --name "Countries from the Web" getwindowgeometry || true
+          eval "$(xdotool search --name "Countries from the Web" getwindowgeometry --shell | head -5)"; echo "$X $Y $WIDTH $HEIGHT"
+          # The button setup is at 10, 10 of the interface, which starts below the menu, the tabs and the toolbar.
+          for y in 90 110 130 150 170; do xdotool mousemove $((X + 60)) $((Y + y)) click 1; sleep 1; done; sleep 5
+          import -window root out/setup.png
+          tail -5 out/gui.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "out-${{ matrix.os }}", path: out }

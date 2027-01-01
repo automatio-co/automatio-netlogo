@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="true">
+  <code>extensions [ automatio ]
+
+breed [ countries country ]
+breed [ labels a-label ]
+
+countries-own [ name population life-expectancy income ]
+
+to setup
+  clear-all
+  draw-axes
+  ; The answer is kept in the file automatio-answers.json beside this model. While it is there, this asks nobody.
+  let rows automatio:ask-table
+    "The 12 countries with the most people, with the latest values of the World Bank"
+    [ "country" "population in millions" "life expectancy at birth in years" "GDP per person in US dollars" ]
+  foreach rows [ row -&gt;
+    ; A value that was not found is an empty string. Such a country is left out.
+    ifelse not member? "" row
+      [ create-countries 1 [ become row ] ]
+      [ output-print (word "left out: " row) ]
+  ]
+  reset-ticks
+end
+
+to become [ row ] ; country procedure
+  set name item 0 row
+  set population item 1 row
+  set life-expectancy item 2 row
+  set income item 3 row
+  set shape "circle"
+  set color lput 170 extract-rgb (15 + 10 * (who mod 12))
+  set size 0.16 * sqrt population
+  setxy x-of income y-of life-expectancy
+  hatch-labels 1 [
+    set size 0
+    set color black
+    set label-color black
+    set label [ name ] of myself
+    ; Inside a large circle, below a small one.
+    setxy min (list max-pxcor (xcor + 0.5 + 0.25 * length label)) (ycor - ifelse-value [ size ] of myself &gt; 4 [ 1.1 ] [ [ size ] of myself / 2 + 0.5 ])
+  ]
+end
+
+to draw-axes
+  ask patches [ set pcolor 9.9 ]
+  foreach [ 1000 3000 10000 30000 100000 ] [ dollars -&gt; mark (x-of dollars) 1 (word "$" dollars) ]
+  foreach [ 50 60 70 80 90 ] [ years -&gt; mark 5.5 (y-of years) (word years " years") ]
+end
+
+to mark [ x y words ]
+  create-labels 1 [
+    set size 0
+    set label-color 5
+    set label words
+    setxy x y
+  ]
+end
+
+; Income on a scale where each step is a factor, from 800 to 120,000 dollars.
+to-report x-of [ dollars ]
+  report max (list 0 min (list max-pxcor (7 + 51 * (ln dollars - ln 800) / (ln 120000 - ln 800))))
+end
+
+to-report y-of [ years ]
+  report max (list 0 min (list max-pycor (2 + (years - 48) * 0.75)))
+end
+
+to ask-again
+  automatio:forget
+  setup
+end
+
+to ask-your-own-question
+  let question user-input "What do you want to know?"
+  if not is-string? question or empty? question [ stop ]
+  output-print automatio:ask question
+  output-print ""
+end
+</code>
+  <widgets>
+    <view x="245" wrappingAllowedX="false" y="10" frameRate="30.0" minPycor="0" height="400" showTickCounter="false" patchSize="11.0" fontSize="12" wrappingAllowedY="false" width="671" tickCounterLabel="ticks" maxPycor="35" updateMode="1" maxPxcor="60" minPxcor="0"></view>
+    <button x="10" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="105">setup</button>
+    <button x="125" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="105">ask-again</button>
+    <button x="10" y="60" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="220">ask-your-own-question</button>
+    <monitor x="10" precision="0" y="110" height="60" fontSize="11" width="105" display="countries">count countries</monitor>
+    <monitor x="125" precision="0" y="110" height="60" fontSize="11" width="105" display="credits">automatio:credits</monitor>
+    <output x="10" y="180" height="230" fontSize="12" width="220"></output>
+  </widgets>
+  <info><![CDATA[## WHAT IS IT?
+
+An example for the `automatio` extension, which asks questions on the web from a model. A large language model at automatio.ai searches the web and writes the answer. It can be wrong, so look at the values before you build on them.
+
+The model draws the 12 countries with the most people: income from left to right, life expectancy from bottom to top, the size of a circle for the number of people.
+
+## HOW TO USE IT
+
+SETUP works at once, without an account: the answer of 1 January 2027 comes with this model, in the file `automatio-answers.json` beside it.
+
+ASK AGAIN deletes that file and asks for the values of today. ASK YOUR OWN QUESTION asks what you type and prints the answer.
+
+Both need an API key:
+
+1. Make one at automatio.ai under Integrations, API keys, and switch on agent runs for it. It is free to start: 1,000 credits, no card. Paid plans start at $18 a month.
+2. Put it in a text file with the name `automatio-key.txt` in your home folder. Do not write it in a model: whoever gets the model could spend your credits.
+
+An answer usually takes less than a minute. Tools > Halt stops the wait.
+
+## THINGS TO NOTICE
+
+Press SETUP twice. The second time costs nothing, and neither do a thousand runs in BehaviorSpace: the same question gets the same answer from the file. Share the file with the model and others get your results, without a key.
+
+The monitor CREDITS shows what the last answer cost, 0 when it came from the file.
+
+## NETLOGO FEATURES
+
+`automatio:ask-table` reports a list with one list for each row, in the order of the columns. A value that was not found is an empty string. The procedure SETUP looks for it with `member?`.
+
+`automatio:ask` reports the answer as text.
+
+## CREDITS AND REFERENCES
+
+https://github.com/automatio-co/automatio-netlogo
+]]></info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup</previewCommands>
+</model>
