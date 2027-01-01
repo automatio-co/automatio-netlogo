@@ -5,7 +5,8 @@ cd "$(dirname "$0")"
 java=$1 netlogo=$2 work=$3 python=$(command -v python3 || command -v python) bad=0
 mkdir "$work" "$work/user" "$work/classes" "$netlogo/extensions/automatio" || exit 1
 echo test-key > "$work/user/automatio-key.txt"
-unzip -q ../dist/automatio-*.zip -d "$netlogo/extensions/automatio"
+zip=$(echo "$PWD"/../dist/automatio-*.zip)
+(cd "$netlogo/extensions/automatio" && jar xf "$zip") || exit 1
 cp Parallel.nlogox "$work/"
 javac --release 17 -nowarn -cp "$netlogo/lib/app/*" -d "$work/classes" Test.java 2>&1 | grep -v "bad path"
 here=$PWD

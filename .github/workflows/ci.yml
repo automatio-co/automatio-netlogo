@@ -22,7 +22,7 @@ jobs:
         run: |
           temp=$(cd "$RUNNER_TEMP" && { pwd -W 2>/dev/null || pwd; })
           bash build.sh "$temp/nl/NetLogo 7.0.4/lib/app" 2>&1 | grep -v "bad path"
-          unzip -l dist/automatio-*.zip
+          jar tf dist/automatio-*.zip
       # Linux has the Java of NetLogo itself. Windows and macOS run the same jar files of NetLogo with a Java 17 of their own.
       - name: Test
         run: |
