@@ -38,12 +38,11 @@ jobs:
           cp dist/automatio-*.zip out/
           "$RUNNER_TEMP/nl/NetLogo 7.0.4/bin/NetLogo" --open "$RUNNER_TEMP/nl/NetLogo 7.0.4/extensions/automatio/demo/Countries from the Web.nlogox" > out/gui.txt 2>&1 &
           for i in $(seq 40); do sleep 2; xdotool search --name "Countries" > /dev/null 2>&1 && break; done; sleep 12
-          import -window root out/opened.png
-          xdotool search --name "Countries from the Web" getwindowgeometry || true
-          eval "$(xdotool search --name "Countries from the Web" getwindowgeometry --shell | head -5)"; echo "$X $Y $WIDTH $HEIGHT"
-          # The button setup is at 10, 10 of the interface, which starts below the menu, the tabs and the toolbar.
-          for y in 90 110 130 150 170; do xdotool mousemove $((X + 60)) $((Y + y)) click 1; sleep 1; done; sleep 5
-          import -window root out/setup.png
+          # The places of the buttons on this screen. First "No" to the question about usage statistics, then the button setup.
+          click() { xdotool mousemove $1 $2 click 1; sleep 3; }
+          click 661 554; click 225 274; sleep 5; import -window root out/setup.png
+          # A question of one's own, without a key: the error says what to do.
+          click 283 324; xdotool type "How high is Mount Fuji?"; xdotool key Return; sleep 4; import -window root out/question.png
           tail -5 out/gui.txt
       - if: always()
         uses: actions/upload-artifact@v4
